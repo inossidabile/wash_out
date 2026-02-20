@@ -57,7 +57,7 @@ module WashOut
 
         soap_action = parsed_soap_body.values_at(:envelope, :Envelope).try(:compact).try(:first)
         soap_action = soap_action.values_at(:body, :Body).try(:compact).try(:first) if soap_action
-        soap_action = soap_action.keys.first.to_s if soap_action
+        soap_action = String.new(soap_action.keys.first.to_s) if soap_action
       end
 
       # RUBY18 1.8 does not have force_encoding.
