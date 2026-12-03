@@ -241,6 +241,19 @@ soap_service namespace: "wash_out", wsse_auth_callback: ->(username, password) {
 
 Keep in mind that the password may already be hashed by the SOAP client, so you would have to check against that condition too as per [spec](http://www.oasis-open.org/committees/download.php/16782/wss-v1.1-spec-os-UsernameTokenProfile.pdf)
 
+The callback can also take four arguments. It then also receives the nonce and timestamp from the UsernameToken (`nil` if the client did not send them, which is usually the case for plain-text passwords), so you can verify digested passwords with `WashOut::Wsse.matches_expected_digest?`:
+
+```ruby
+soap_service namespace: "wash_out", wsse_auth_callback: ->(username, password, nonce, timestamp) {
+  if nonce
+    # Digest verification needs the clear-text password
+    WashOut::Wsse.matches_expected_digest?(clear_text_password_for(username), password, nonce, timestamp)
+  else
+    !User.find_by(username: username).authenticate(password).blank?
+  end
+}
+```
+
 ## Configuration
 
 Use `config.wash_out...` inside your environment configuration to setup WashOut globally.

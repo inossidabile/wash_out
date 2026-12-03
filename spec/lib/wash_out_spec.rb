@@ -1070,6 +1070,35 @@ describe WashOut do
         to raise_exception(Savon::SOAPFault)
     end
 
+    it "handles auth callback with username and password only" do
+      mock_controller(
+        wsse_auth_callback: lambda {|user, password|
+          return user == "gorilla" && password == "secret"
+        }
+      ) do
+        soap_action "checkAuth", :args => :integer, :return => :boolean, :to => 'check_auth'
+        def check_auth
+          render :soap => (params[:value] == 42)
+        end
+      end
+
+      # correct auth
+      expect { savon(:check_auth, 42){ wsse_auth "gorilla", "secret" } }.
+        not_to raise_exception
+
+      # wrong user
+      expect { savon(:check_auth, 42){ wsse_auth "chimpanzee", "secret" } }.
+        to raise_exception(Savon::SOAPFault)
+
+      # wrong pass
+      expect { savon(:check_auth, 42){ wsse_auth "gorilla", "nicetry" } }.
+        to raise_exception(Savon::SOAPFault)
+
+      # no auth
+      expect { savon(:check_auth, 42) }.
+        to raise_exception(Savon::SOAPFault)
+    end
+
   end
 
 end

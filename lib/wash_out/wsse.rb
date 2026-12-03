@@ -31,11 +31,15 @@ module WashOut
     end
 
     def auth_callback?
-      return !!soap_config.wsse_auth_callback && soap_config.wsse_auth_callback.respond_to?(:call) && soap_config.wsse_auth_callback.arity == 4
+      return !!soap_config.wsse_auth_callback && soap_config.wsse_auth_callback.respond_to?(:call) && [2, 4].include?(soap_config.wsse_auth_callback.arity)
     end
 
     def perform_auth_callback(user, password, nonce, timestamp)
-      soap_config.wsse_auth_callback.call(user, password, nonce, timestamp)
+      if soap_config.wsse_auth_callback.arity == 2
+        soap_config.wsse_auth_callback.call(user, password)
+      else
+        soap_config.wsse_auth_callback.call(user, password, nonce, timestamp)
+      end
     end
 
     def expected_user
